@@ -456,6 +456,8 @@ TabularTables.Books = new Tabular.Table({
 });
 ```
 
+Both can be `async` (or return a Promise), for example to check roles with `await Roles.userIsInRoleAsync(userId, 'admin')` on Meteor 3.
+
 *Note: Every time the table data changes, you can expect `allow` to be called 1 or 2 times and `allowFields` to be called 0 or 1 times. If the table uses your own custom publish function, then `allow` will be called 1 time and `allowFields` will never be called.*
 
 If you need to be sure that certain fields are never published or if different users can access different fields, use `allowFields`. Otherwise just use `allow`.
