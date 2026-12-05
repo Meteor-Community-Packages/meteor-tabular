@@ -24,7 +24,7 @@ const DEFAULT_MIN_TOKEN_LENGTH = 3;
  * reactivity on the client.
  */
 
-Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
+Meteor.publish('tabular_genericPub', async function (tableName, ids, fields) {
   check(tableName, String);
   check(ids, Array);
   check(fields, Match.Optional(Object));
@@ -38,13 +38,14 @@ Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
   }
 
   // Check security. We call this in both publications.
-  if (typeof table.allow === 'function' && !table.allow(this.userId, fields)) {
+  // allow and allowFields can be async (as in tabular_getInfo)
+  if (typeof table.allow === 'function' && !(await table.allow(this.userId, fields))) {
     this.ready();
     return;
   }
 
   // Check security for fields. We call this only in this publication
-  if (typeof table.allowFields === 'function' && !table.allowFields(this.userId, fields)) {
+  if (typeof table.allowFields === 'function' && !(await table.allowFields(this.userId, fields))) {
     this.ready();
     return;
   }
