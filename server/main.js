@@ -197,13 +197,17 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
 
   // Handle docs being added or removed from the result set.
   let initializing = true;
-  const handle = filteredCursor?.observeChangesAsync({
-    added: function (id) {
+  // Awaited: the initial `added` calls (one per document already in the
+  // result set) arrive before observeChangesAsync resolves, so they must
+  // still see `initializing` true.
+  const handle = await filteredCursor?.observeChangesAsync({
+    added: async function (id) {
       if (initializing) {
         return;
       }
       //console.log('ADDED');
       filteredRecordIds.push(id);
+      await updateRecords();
     },
     removed: async function (id) {
       //console.log('REMOVED');
@@ -228,7 +232,7 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
   // care of sending the client any removed messages.
   this.onStop(() => {
     Meteor.clearInterval(interval);
-    handle?.then(( h ) => { h.stop(); });
+    handle?.stop();
   });
 });
 

@@ -55,6 +55,8 @@ Package.onTest(function(api) {
     //'tracker',
     'ecmascript',
     'jquery@1.11.11 || 3.0.2',
+    'mongo',
+    'random',
   ]);
 
   // Load this first:
