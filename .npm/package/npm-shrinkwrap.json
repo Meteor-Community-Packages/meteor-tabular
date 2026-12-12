@@ -2,9 +2,9 @@
   "lockfileVersion": 1,
   "dependencies": {
     "datatables.net": {
-      "version": "2.0.8",
-      "resolved": "https://registry.npmjs.org/datatables.net/-/datatables.net-2.0.8.tgz",
-      "integrity": "sha512-4/2dYx4vl975zQqZbyoVEm0huPe61qffjBRby7K7V+y9E+ORq4R8KavkgrNMmIgO6cl85Pg4AvCbVjvPCIT1Yg=="
+      "version": "2.3.8",
+      "resolved": "https://registry.npmjs.org/datatables.net/-/datatables.net-2.3.8.tgz",
+      "integrity": "sha512-uhViowhlDlheAuo5a8TrkQqADsjrtGeOyvrigvr4t0+K3MyAWqClORXWAYIcN9VLX6iIX0C8O9gwJNd01hITRg=="
     },
     "jquery": {
       "version": "3.7.1",

@@ -8,7 +8,7 @@ Package.describe({
 });
 
 Npm.depends({
-  'datatables.net': '2.0.8'
+  'datatables.net': '2.3.8'
 });
 
 Package.onUse(function(api) {
