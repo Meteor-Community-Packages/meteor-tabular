@@ -1,7 +1,7 @@
 {
   "devDependencies": {
-    "@babel/eslint-parser": "^7.22.15",
-    "eslint": "^8.50.0",
+    "@babel/eslint-parser": "^7.29.17",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.0",
     "prettier": "^3.0.3"
