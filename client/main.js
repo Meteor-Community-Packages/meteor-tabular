@@ -175,24 +175,33 @@ Tabular.init = ({ DataTable } = {}) => {
           const dataTablesJQuery = (DataTable && DataTable.$) || $;
           const $filter = dataTablesJQuery(this.api().table().container())
             .find('div.dataTables_filter, div.dt-search');
+          // The text of the search label, as DataTables wrote it from
+          // `language.search`. It is kept to be put back after a search.
+          const $labelText = $filter.find('label')
+            .contents()
+            .filter(function () {
+              return this.nodeType === 3 && this.textContent.trim().length;
+            });
+          const searchLabel = $labelText.map(function () {
+            return this.textContent;
+          }).get();
+          // Without `newText`, puts the text of the search label back
           const replaceSearchLabel = function (newText) {
-            $filter.find('label')
-              .contents()
-              .filter(function () {
-                return this.nodeType === 3 && this.textContent.trim().length;
-              })
-              .replaceWith(newText);
+            $labelText.each(function (index) {
+              this.textContent = newText === undefined ? searchLabel[index] : newText;
+            });
           };
           $filter.find('input')
             .unbind()
             .bind('keyup change', function (event) {
               if (!table) return;
               if (event.keyCode === 13 || this.value === '') {
-                replaceSearchLabel(table.i18n('search'));
+                replaceSearchLabel();
                 table.search(this.value).draw();
               }
               else {
-                replaceSearchLabel(table.i18n('Press enter to filter'));
+                // The text is its own translation key in `language`
+                replaceSearchLabel(table.i18n('Press enter to filter', 'Press enter to filter'));
               }
             });
         }

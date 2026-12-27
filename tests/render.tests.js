@@ -158,6 +158,55 @@ describe('rendering', () => {
       await expectSearchOnEnterOnly();
     });
 
+    const searchLabel = () => container
+      .querySelector('.dt-search label, .dataTables_filter label').textContent;
+
+    // Types in the search box, and expects the label to say so until ENTER
+    const expectHintUntilEnter = (label, hint) => {
+      expect(searchLabel(), 'label at first').to.equal(label);
+
+      type(searchInput(), 'abc', 67);
+      expect(searchLabel(), 'label after typing').to.equal(hint);
+
+      type(searchInput(), 'abc', 13);
+      expect(searchLabel(), 'label after ENTER').to.equal(label);
+
+      // A second time: the label can be replaced more than once
+      type(searchInput(), 'abcd', 68);
+      expect(searchLabel(), 'label after typing again').to.equal(hint);
+
+      type(searchInput(), '', 8);
+      expect(searchLabel(), 'label after clearing the box').to.equal(label);
+    };
+
+    it('shows a hint in the search label until ENTER', async () => {
+      let complete = false;
+      render({
+        columns: [{ data: 'title', title: 'Title' }],
+        search: { onEnterOnly: true },
+        drawCallback () { complete = true; },
+      });
+      await waitFor(() => complete && searchInput(), 'the table');
+      await pause(50);
+      expectHintUntilEnter('Search:', 'Press enter to filter');
+    });
+
+    it('shows the translated label and hint', async () => {
+      let complete = false;
+      render({
+        columns: [{ data: 'title', title: 'Title' }],
+        search: { onEnterOnly: true },
+        language: {
+          search: 'Rechercher :',
+          'Press enter to filter': 'Appuyez sur Entrée pour filtrer',
+        },
+        drawCallback () { complete = true; },
+      });
+      await waitFor(() => complete && searchInput(), 'the table');
+      await pause(50);
+      expectHintUntilEnter('Rechercher :', 'Appuyez sur Entrée pour filtrer');
+    });
+
     it('searches only on ENTER with an initComplete option', async () => {
       const calls = [];
       render({

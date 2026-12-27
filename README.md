@@ -302,6 +302,19 @@ You can set `caseInsensitive` or `smart` to `false` if you prefer. See http://da
 
 `onEnterOnly` is custom to this package. Set it to `true` to run search only when the user presses ENTER in the search box, rather than on keyup. This is useful for large collections to avoid slow searching.
 
+While the search box holds text that has not been searched yet, its label reads "Press enter to filter". To translate it, add the text as a key of the `language` option:
+
+```js
+{
+  search: {
+    onEnterOnly: true,
+  },
+  language: {
+    'Press enter to filter': 'Appuyez sur Entrée pour filtrer',
+  }
+}
+```
+
 There are also two options to optimize searching for particular columns:
 
 ```js
