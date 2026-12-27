@@ -105,9 +105,6 @@ describe('rendering', () => {
     });
   });
 
-  // The two `onEnterOnly` tests fail with DataTables 2: Tabular looks for
-  // the search box in `#<table id>_filter`, which only DataTables 1 creates,
-  // so the option has no effect and every key searches.
   describe('search.onEnterOnly', () => {
     const searchInput = () => container.querySelector('.dt-search input, .dataTables_filter input');
     const type = (input, value, keyCode) => {

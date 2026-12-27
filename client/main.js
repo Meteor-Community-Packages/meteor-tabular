@@ -165,20 +165,25 @@ Tabular.init = ({ DataTable } = {}) => {
     const addInitCompleteCallback = ( opts ) => {
       const userInitComplete = opts.initComplete;
       opts.initComplete = function(){
-        // Fix THOMAS modified 24.11.2021
-        // Fix the case of multiple table on the same page
-        const tableId = template.data.id;
         const options = template.tabular.options.get();
         if (options.search && options.search.onEnterOnly) {
+          // The search box of this table only: DataTables 1 puts it in
+          // `div.dataTables_filter`, DataTables 2 in `div.dt-search`.
+          // DataTables bound its search handlers with its own jQuery, which
+          // is not always the one of this package, and only that one can
+          // remove them.
+          const dataTablesJQuery = (DataTable && DataTable.$) || $;
+          const $filter = dataTablesJQuery(this.api().table().container())
+            .find('div.dataTables_filter, div.dt-search');
           const replaceSearchLabel = function (newText) {
-            $('#' + tableId + '_filter label')
+            $filter.find('label')
               .contents()
               .filter(function () {
                 return this.nodeType === 3 && this.textContent.trim().length;
               })
               .replaceWith(newText);
           };
-          $('#' + tableId + '_filter input')
+          $filter.find('input')
             .unbind()
             .bind('keyup change', function (event) {
               if (!table) return;
