@@ -8,7 +8,7 @@ Security fixes are released for the newest version of each release line:
 | --- | --- | --- |
 | 3.x | Meteor 3 | yes |
 | 2.1.x | Meteor 2 | yes |
-| 2.2.2 release candidates | Meteor 2 | yes |
+| 2.2.2 release candidates | Meteor 2 | no: retired, 2.2.2-rc.4 is the last one |
 | older versions | | no |
 
 The [changelog](CHANGELOG.md) lists the versions of each line.
