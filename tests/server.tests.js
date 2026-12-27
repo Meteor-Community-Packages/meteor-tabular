@@ -4,6 +4,7 @@ import { Random } from 'meteor/random';
 import { DDP } from 'meteor/ddp-client';
 import { expect } from 'chai';
 import Tabular from '../server/main'
+import getPubSelector from '../client/getPubSelector';
 import './renderTables.js';
 
 // Runs a publication's handler with a fake subscription that records what
@@ -262,6 +263,233 @@ describe('Tabular', () => {
         expect(e && e.error).to.equal(400);
         expect(remote.find({ team: 'red' }).count()).to.equal(0);
         expect(remote.find({ title: 'red' }).count()).to.equal(0);
+      });
+    });
+  })
+
+  describe('publications - tabular_getInfo - what a client can ask for', () => {
+    const collectionName = `tabular_getinfo_client_${Random.id()}`;
+    const collection = new Mongo.Collection(collectionName);
+    const columns = [{ data: 'title', title: 'Title' }];
+    const table = (options) => {
+      const name = `getInfoClientTest_${Random.id()}`;
+      // eslint-disable-next-line no-new
+      new Tabular.Table({ name, collection, columns, ...options });
+      return name;
+    };
+    // The ids sent to a logged-in client, or the error it gets
+    const getInfo = async (name, selector, sort = []) => {
+      let run;
+      try {
+        run = await runPublication('tabular_getInfo', 'u1', name, selector, sort, 0, 10);
+      } catch (e) {
+        return { error: e };
+      }
+      run.sub.stop();
+      const sent = records(run.sub);
+      return { ids: sent.length ? sent[0].fields.ids : [] };
+    };
+    const refused = (result) => {
+      expect(result.ids).to.equal(undefined);
+      expect(result.error && result.error.error).to.equal('tabular-not-allowed');
+    };
+    let redId;
+    let blueId;
+
+    before(async () => {
+      redId = await collection.insertAsync({ title: 'red', team: 'red', secret: 's-red', profile: { name: 'Red', phone: '1' }, tags: [{ label: 'a' }] });
+      blueId = await collection.insertAsync({ title: 'blue', team: 'blue', secret: 's-blue', profile: { name: 'Blue', phone: '2' }, tags: [{ label: 'b' }] });
+    });
+
+    describe('selector', () => {
+      it('accepts no selector', async () => {
+        expect((await getInfo(table(), null)).ids).to.have.members([redId, blueId]);
+        expect((await getInfo(table(), undefined)).ids).to.have.members([redId, blueId]);
+        expect((await getInfo(table(), {})).ids).to.have.members([redId, blueId]);
+      });
+
+      it('accepts a field of the table', async () => {
+        expect((await getInfo(table(), { title: 'red' })).ids).to.deep.equal([redId]);
+      });
+
+      it('accepts the _id', async () => {
+        expect((await getInfo(table(), { _id: { $in: [blueId] } })).ids).to.deep.equal([blueId]);
+      });
+
+      it('accepts the selector the client builds for a search', async () => {
+        const search = getPubSelector({ title: { $ne: 'blue' } }, 're 12', ['title'], true, true, null, columns);
+        expect(search.$and[1].$or).to.have.length(3);
+        expect((await getInfo(table(), search)).ids).to.deep.equal([redId]);
+      });
+
+      it('accepts the fields inside the sub-document of a column', async () => {
+        const name = table({ columns: [{ data: 'profile.name', title: 'Name' }] });
+        expect((await getInfo(name, { 'profile.name': 'Red' })).ids).to.deep.equal([redId]);
+        expect((await getInfo(name, { 'profile.phone': '2' })).ids).to.deep.equal([blueId]);
+      });
+
+      it('accepts the field of a column on an array, as the client searches it', async () => {
+        const name = table({ columns: [{ data: 'tags[0].label', title: 'Tag' }] });
+        expect((await getInfo(name, { 'tags.label': { $regex: 'b', $options: 'i' } })).ids).to.deep.equal([blueId]);
+      });
+
+      it('accepts a field from extraFields', async () => {
+        const name = table({ extraFields: ['team'] });
+        expect((await getInfo(name, { team: 'blue' })).ids).to.deep.equal([blueId]);
+      });
+
+      it('accepts a field from selectorFields', async () => {
+        const name = table({ selectorFields: ['team'] });
+        expect((await getInfo(name, { team: 'blue' })).ids).to.deep.equal([blueId]);
+        expect((await getInfo(name, { $or: [{ team: 'blue' }, { title: 'red' }] })).ids).to.have.members([redId, blueId]);
+      });
+
+      it('accepts any field for a table without fields, which publishes whole documents', async () => {
+        const name = table({ columns: [{ title: 'Nothing' }] });
+        expect((await getInfo(name, { secret: 's-red' })).ids).to.deep.equal([redId]);
+      });
+
+      it('refuses a field that is not in the table', async () => {
+        refused(await getInfo(table(), { secret: 's-red' }));
+        refused(await getInfo(table(), { team: 'red' }));
+        refused(await getInfo(table(), { title: 'red', secret: { $gt: '' } }));
+      });
+
+      it('refuses it wherever it is in the selector', async () => {
+        refused(await getInfo(table(), { $and: [{ title: 'red' }, { secret: 's-red' }] }));
+        refused(await getInfo(table(), { $or: [{ title: 'red' }, { $nor: [{ secret: 's-red' }] }] }));
+      });
+
+      it('refuses the field next to a column field with extraFieldWithSubDocument', async () => {
+        const name = table({
+          columns: [{ data: 'profile.name', title: 'Name' }],
+          extraFields: ['title'],
+          extraFieldWithSubDocument: true,
+        });
+        expect((await getInfo(name, { 'profile.name': 'Red' })).ids).to.deep.equal([redId]);
+        refused(await getInfo(name, { 'profile.phone': '1' }));
+        refused(await getInfo(name, { profile: { name: 'Red', phone: '1' } }));
+      });
+
+      it('refuses a field that only starts like a field of the table', async () => {
+        refused(await getInfo(table(), { titles: 'red' }));
+      });
+
+      it('refuses every other field for a table without fields that has its own publication', async () => {
+        const name = table({ columns: [{ title: 'Nothing' }], pub: 'somePublication', selectorFields: ['team'] });
+        expect((await getInfo(name, { team: 'red' })).ids).to.deep.equal([redId]);
+        refused(await getInfo(name, { secret: 's-red' }));
+      });
+
+      it('refuses an operator that is not allowed', async () => {
+        refused(await getInfo(table(), { $where: 'true' }));
+        refused(await getInfo(table(), { $expr: { $eq: ['$title', '$team'] } }));
+        refused(await getInfo(table(), { title: { $where: 'true' } }));
+        refused(await getInfo(table(), { $or: [{ title: { $not: { $where: 'true' } } }] }));
+        // Also for a table without fields
+        refused(await getInfo(table({ columns: [{ title: 'Nothing' }] }), { $where: 'true' }));
+      });
+
+      it('refuses a selector that is not made of selectors', async () => {
+        refused(await getInfo(table(), { $and: { secret: 's-red' } }));
+        refused(await getInfo(table(), { $or: ['secret'] }));
+      });
+
+      it('does not restrict the selector option of the table', async () => {
+        const name = table({ selector: () => ({ team: 'blue' }) });
+        expect((await getInfo(name, {})).ids).to.deep.equal([blueId]);
+        expect((await getInfo(name, { title: 'red' })).ids).to.deep.equal([]);
+      });
+
+      it('does not restrict what changeSelector returns', async () => {
+        const name = table({ changeSelector: selector => ({ $and: [selector, { secret: 's-blue' }] }) });
+        expect((await getInfo(name, {})).ids).to.deep.equal([blueId]);
+      });
+
+      it('does not call changeSelector with a selector it refuses', async () => {
+        let called = false;
+        const name = table({ changeSelector: (selector) => { called = true; return selector; } });
+        refused(await getInfo(name, { secret: 's-red' }));
+        expect(called).to.equal(false);
+      });
+    });
+
+    describe('sort', () => {
+      it('accepts a field of the table', async () => {
+        expect((await getInfo(table(), {}, [['title', 'asc']])).ids).to.deep.equal([blueId, redId]);
+        expect((await getInfo(table(), {}, [['title', 'desc']])).ids).to.deep.equal([redId, blueId]);
+      });
+
+      it('accepts no sort', async () => {
+        expect((await getInfo(table(), {}, null)).ids).to.have.members([redId, blueId]);
+        expect((await getInfo(table(), {}, undefined)).ids).to.have.members([redId, blueId]);
+      });
+
+      it('accepts a field from selectorFields', async () => {
+        const name = table({ selectorFields: ['secret'] });
+        expect((await getInfo(name, {}, [['secret', 'desc']])).ids).to.deep.equal([redId, blueId]);
+      });
+
+      it('refuses a field that is not in the table', async () => {
+        refused(await getInfo(table(), {}, [['secret', 'asc']]));
+        refused(await getInfo(table(), {}, [['title', 'asc'], ['secret', 'asc']]));
+      });
+
+      it('refuses a sort that is not a list of fields and directions', async () => {
+        refused(await getInfo(table(), {}, ['title']));
+        refused(await getInfo(table(), {}, [['title', { $meta: 'textScore' }]]));
+        refused(await getInfo(table(), {}, [['title', 'asc', 'secret']]));
+        refused(await getInfo(table(), {}, [[{ secret: 1 }, 'asc']]));
+      });
+    });
+
+    describe('selectorFields option', () => {
+      it('has to be a list of field names', () => {
+        const define = selectorFields => () => table({ selectorFields });
+        expect(define('team')).to.throw(/selectorFields/);
+        expect(define([{ team: 1 }])).to.throw(/selectorFields/);
+        expect(define([])).not.to.throw();
+      });
+
+      it('is not passed to DataTables', () => {
+        expect(Tabular.tablesByName[table({ selectorFields: ['team'] })].options).not.to.have.property('selectorFields');
+      });
+    });
+
+    describe('over DDP', () => {
+      const subscribe = (connection, ...args) => new Promise((resolve) => {
+        const handle = connection.subscribe('tabular_getInfo', ...args, {
+          onReady: () => resolve({ ready: true, handle }),
+          onStop: e => resolve({ ready: false, error: e }),
+        });
+      });
+      let connection;
+      let remote;
+
+      before(() => {
+        connection = DDP.connect(Meteor.absoluteUrl());
+        remote = new Mongo.Collection('tabular_records', { connection });
+      });
+
+      after(() => {
+        connection.disconnect();
+      });
+
+      it('sends the ids for a selector on a field of the table', async () => {
+        const name = table();
+        const { ready, handle } = await subscribe(connection, name, { title: 'red' }, [['title', 'asc']], 0, 10);
+        expect(ready).to.equal(true);
+        expect(remote.findOne(name).ids).to.deep.equal([redId]);
+        handle.stop();
+      });
+
+      it('refuses a selector on a field that is not in the table', async () => {
+        const name = table();
+        const { ready, error: e } = await subscribe(connection, name, { secret: 's-red' }, [], 0, 10);
+        expect(ready).to.equal(false);
+        expect(e && e.error).to.equal('tabular-not-allowed');
+        expect(e.reason).to.match(/selectorFields/).and.to.match(/"secret"/);
+        expect(remote.findOne(name)).to.equal(undefined);
       });
     });
   })

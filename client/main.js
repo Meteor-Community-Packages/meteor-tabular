@@ -347,6 +347,16 @@ Tabular.init = ({ DataTable } = {}) => {
         template.tabular.isLoading.set(false);
       }
 
+      // The server refused the subscription, for instance because the
+      // selector uses a field the table does not allow. Say so: the
+      // table would otherwise just stay empty.
+      function onStop (error) {
+        if (error) {
+          console.error(`aldeed:tabular: ${error.reason || error.message || error}`);
+          template.tabular.isLoading.set(false);
+        }
+      }
+
       let connection = template.tabular.connection;
       let context = connection || Meteor;
       context.subscribe(
@@ -357,7 +367,7 @@ Tabular.init = ({ DataTable } = {}) => {
         template.tabular.skip.get(),
         template.tabular.limit.get(),
         template.tabular.searchTerm.get(),
-        onReady
+        { onReady, onStop }
       );
     });
 

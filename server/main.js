@@ -4,6 +4,7 @@ import { check, Match } from 'meteor/check';
 import { _ } from 'meteor/underscore';
 import Tabular from '../common/Tabular';
 import { cleanFieldName, getSearchPaths, getTokens, transformSortArray } from '../common/util';
+import { checkClientSelector, checkClientSort } from './clientSelector';
 
 const DEFAULT_MAX_TOKENS = 5;
 const DEFAULT_MIN_TOKEN_LENGTH = 3;
@@ -40,6 +41,30 @@ function getTableFields(table) {
     }
   });
   return _.extend(tableFields, table.extraFields);
+}
+
+// The fields a client may name in the selector and the sort it sends to
+// tabular_getInfo: the fields the table publishes, under the names the
+// client of this package uses for them in a search and a sort, and the
+// fields of the table's `selectorFields` option. `null` stands for every
+// field: a table without any field publishes whole documents.
+function getClientFields(table) {
+  const tableFields = getTableFields(table);
+  if (_.isEmpty(tableFields) && table.pub === 'tabular_genericPub') {
+    return null;
+  }
+  const clientFields = _.keys(tableFields);
+  let columns = table.options.columns || [];
+  if (typeof columns === 'function') {
+    columns = columns();
+  }
+  columns.forEach(({ data }) => {
+    if (typeof data === 'string') {
+      // As in a sort, and as in a search (see cleanFieldNameForSearch)
+      clientFields.push(data, data.replace(/\[\w+\]/, ''));
+    }
+  });
+  return clientFields.concat(table.selectorFields || []);
 }
 
 Meteor.publish('tabular_genericPub', async function (tableName, ids, fields) {
@@ -128,6 +153,13 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
     this.ready();
     return;
   }
+
+  // The selector and the sort come from the client. They may only name
+  // fields this table lets the client see or filter on: a query on any
+  // other field would tell the client something about that field.
+  const clientFields = getClientFields(table);
+  checkClientSelector(table, selector, clientFields);
+  checkClientSort(table, sort, clientFields);
 
   let newSelector = selector || {};
 
