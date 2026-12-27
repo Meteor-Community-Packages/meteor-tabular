@@ -1,0 +1,38 @@
+# Runs the tests of the 2.1.x line (Meteor 2) in the test-proxy app
+
+name: Test suite
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - 2.1.x
+  pull_request:
+    branches:
+      - 2.1.x
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: Setup meteor
+        uses: meteorengineer/setup-meteor@v1
+        with:
+          meteor-release: '2.16'
+
+      - name: cache dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-2.1.x-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-2.1.x-
+      - run: |
+          cd test-proxy
+          meteor npm install
+          meteor npm run test

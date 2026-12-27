@@ -41,6 +41,9 @@ A Meteor package that creates reactive [DataTables](http://datatables.net/) in a
   - [Reactive Column Titles](#reactive-column-titles)
 - [Integrating DataTables Extensions](#integrating-datatables-extensions)
   - [Example: Adding Buttons](#example-adding-buttons)
+- [Maintaining the 2.1.x Line](#maintaining-the-21x-line)
+  - [Run the tests](#run-the-tests)
+  - [Publish a version](#publish-a-version)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
@@ -694,3 +697,40 @@ new Tabular.Table({
 ```
 
 If you are using the default DataTables theme, you can use the `dom` option instead of `buttonContainer`. See https://datatables.net/extensions/buttons/#Displaying-the-buttons
+
+## Maintaining the 2.1.x Line
+
+This is the `2.1.x` branch: the stable versions of `aldeed:tabular` for Meteor 2. Version 3 of the package, for Meteor 3, is developed on `master`.
+
+### Run the tests
+
+The tests run with [meteortesting:mocha](https://github.com/meteortesting/meteor-mocha) on Meteor 2.16, in the `test-proxy` app. Install its dependencies once:
+
+```bash
+$ cd test-proxy
+$ meteor npm install
+```
+
+Then run the tests once in a headless browser, as CI does:
+
+```bash
+$ meteor npm run test
+```
+
+or in your own browser. The server tests run in the terminal, and the client tests run when you open http://localhost:3000:
+
+```bash
+$ meteor npm run test:browser
+```
+
+### Publish a version
+
+Change the version in `package.js`, then publish with a Meteor 2 tool:
+
+```bash
+$ meteor --release 2.16 publish
+```
+
+Commit the `.versions` file that this changes as `published <version>` and tag that commit `v<version>`.
+
+Keep the `.meteorignore` file: Meteor puts every `node_modules` directory it finds in the package directory into the published package, and this file keeps the one of `test-proxy` out.

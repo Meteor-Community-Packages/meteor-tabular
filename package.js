@@ -48,22 +48,21 @@ Package.onUse(function(api) {
 });
 
 Package.onTest(function(api) {
-  // Tiny Test
-  api.use(['aldeed:tabular', 'tinytest']);
+  api.versionsFrom(['METEOR@2.16']);
+  api.use(['aldeed:tabular', 'meteortesting:mocha@2.1.0 || 3.0.0']);
   api.use([
-    'anti:fake',
-    'check',
+    'ecmascript',
     'underscore',
+    'mongo',
+    'random',
+    'ddp-client',
+    'jquery@1.11.11',
+    'blaze@2.5.0',
+    'templating@1.4.0',
     'reactive-var',
-    'tracker',
-    'ecmascript'
+    'tracker'
   ]);
 
-  // Load this first:
-  api.addFiles('tests/reusedFunctions.js', 'client');
-  api.addFiles([
-    'tests/util.js',
-    'tests/mongoDBQuery.js',
-    'tests/utilIntegration.js'
-  ], 'client' );
+  api.mainModule('tests/server.tests.js', 'server');
+  api.mainModule('tests/client.tests.js', 'client');
 });
