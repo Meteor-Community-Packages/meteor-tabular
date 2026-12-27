@@ -5,7 +5,7 @@ The published versions of `aldeed:tabular`, newest first within each release lin
 There are two release lines:
 
 - **3.x**, the stable versions for Meteor 3, developed on `master`.
-- **2.1.x**, the stable versions for Meteor 2.
+- **2.1.x**, the stable versions for Meteor 2, on the `2.1.x` branch.
 
 The **2.2.2 release candidates** for Meteor 2 are retired: 2.2.2-rc.4 is the last one. See [below](#222-release-candidates-meteor-2-retired).
 
