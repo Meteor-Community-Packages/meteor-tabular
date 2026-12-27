@@ -4,13 +4,32 @@ The published versions of `aldeed:tabular`, newest first within each release lin
 
 There are three release lines:
 
-- **3.0.0 release candidates**, for Meteor 3, developed on `master`.
+- **3.x**, the stable versions for Meteor 3, developed on `master`.
+- **2.1.x**, the stable versions for Meteor 2.
 - **2.2.2 release candidates**, for Meteor 2, on the `meteor-2.x` branch.
-- **2.1.x**, the stable versions.
 
-Meteor does not move an application to a newer release candidate by itself: name the version, for example `meteor add aldeed:tabular@3.0.0-rc.8`.
+Meteor does not move an application to a release candidate by itself: name the version, for example `meteor add aldeed:tabular@2.2.2-rc.4`.
 
-## 3.0.0 release candidates (Meteor 3)
+## 3.x (Meteor 3)
+
+### 3.0.0 - 2026-12-27
+
+The first stable version for Meteor 3. It has the code of 3.0.0-rc.8: an application on that release candidate has nothing to change.
+
+#### Changed
+
+- The package declares the Meteor versions it works with: Meteor 3.0 and newer. The release candidates also declared Meteor 1.3 and 2.8, which the server code of 3.0 does not support, so a stable version with that declaration could have been installed in a Meteor 2 application by `meteor update`. Meteor 2 applications stay on 2.1.x.
+- README: which version to use for which Meteor, and how to update from 2.x.
+
+#### Since 2.1.x
+
+For an application that updates from 2.1.x, the release candidates below add up to this:
+
+- Meteor 3: the server uses the async collection API, and `allow`, `allowFields`, `selector`, `changeSelector`, `alternativeCount` and `searchCustom` can be async functions.
+- DataTables is no longer bundled. The application installs DataTables 1 or 2 and passes it in with `Tabular.init()`.
+- New options: custom search (`searchCustom`, `searchExtraFields`) and more search settings, `columns` as a function, `extraFieldWithSubDocument`, `selectorFields`.
+- Fixes: several tables on one page, a memory leak of the cells' Blaze views, `initComplete` and `headerCallback` next to `titleFn` and `search.onEnterOnly`, new documents showing up without delay.
+- The security fixes and their behaviour changes, which are also in 2.1.3 and 2.1.4.
 
 ### 3.0.0-rc.8 - 2026-12-27
 

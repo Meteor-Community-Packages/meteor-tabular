@@ -6,9 +6,9 @@ Security fixes are released for the newest version of each release line:
 
 | Release line | For | Supported |
 | --- | --- | --- |
-| 3.0.0 release candidates | Meteor 3 | yes |
+| 3.x | Meteor 3 | yes |
+| 2.1.x | Meteor 2 | yes |
 | 2.2.2 release candidates | Meteor 2 | yes |
-| 2.1.x | Meteor 2 and older | yes |
 | older versions | | no |
 
 The [changelog](CHANGELOG.md) lists the versions of each line.
