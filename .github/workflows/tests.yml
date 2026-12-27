@@ -35,4 +35,5 @@ jobs:
       - run: |
           cd test-proxy
           meteor npm install
+          meteor npx playwright install --with-deps chromium
           meteor npm run test
