@@ -1,8 +1,9 @@
 import { Meteor } from 'meteor/meteor';
+import { Mongo } from 'meteor/mongo';
 import { check, Match } from 'meteor/check';
 import { _ } from 'meteor/underscore';
 import Tabular from '../common/Tabular';
-import { getSearchPaths, getTokens, transformSortArray } from '../common/util';
+import { cleanFieldName, getSearchPaths, getTokens, transformSortArray } from '../common/util';
 
 const DEFAULT_MAX_TOKENS = 5;
 const DEFAULT_MIN_TOKEN_LENGTH = 3;
@@ -24,9 +25,28 @@ const DEFAULT_MIN_TOKEN_LENGTH = 3;
  * reactivity on the client.
  */
 
-Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
+// The fields a table publishes: those of its columns, plus `extraFields`.
+// This is what the client computes in client/tableInit.js and asks for.
+function getTableFields(table) {
+  const tableFields = {};
+  let columns = table.options.columns || [];
+  if (typeof columns === 'function') {
+    columns = columns();
+  }
+  columns.forEach(({ data }) => {
+    if (typeof data === 'string') {
+      const keepPath = table.extraFields && table.extraFieldWithSubDocument;
+      tableFields[keepPath ? data : cleanFieldName(data)] = 1;
+    }
+  });
+  return _.extend(tableFields, table.extraFields);
+}
+
+Meteor.publish('tabular_genericPub', async function (tableName, ids, fields) {
   check(tableName, String);
-  check(ids, Array);
+  // Only document ids: anything else in `$in`, such as a regular expression,
+  // is a query of its own.
+  check(ids, [Match.OneOf(String, Mongo.ObjectID)]);
   check(fields, Match.Optional(Object));
   //console.debug( 'ids', ids );
 
@@ -37,19 +57,51 @@ Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
     return;
   }
 
+  // A table that has its own publication is published by that one only,
+  // with its own checks.
+  if (table.pub !== 'tabular_genericPub') {
+    this.ready();
+    return;
+  }
+
   // Check security. We call this in both publications.
-  if (typeof table.allow === 'function' && !table.allow(this.userId, fields)) {
+  // allow and allowFields can be async (as in tabular_getInfo)
+  if (typeof table.allow === 'function' && !(await table.allow(this.userId, fields))) {
     this.ready();
     return;
   }
 
   // Check security for fields. We call this only in this publication
-  if (typeof table.allowFields === 'function' && !table.allowFields(this.userId, fields)) {
+  if (typeof table.allowFields === 'function' && !(await table.allowFields(this.userId, fields))) {
     this.ready();
     return;
   }
 
-  return table.collection.find({ _id: { $in: ids } }, { fields: fields });
+  // Apply the server side selector specified in the tabular
+  // table constructor, as tabular_getInfo does: the ids come
+  // from the client.
+  let selector = { _id: { $in: ids } };
+  if (typeof table.selector === 'function') {
+    const tableSelector = await table.selector(this.userId);
+    // A selector function that returns no selector publishes nothing
+    if (!_.isObject(tableSelector)) {
+      this.ready();
+      return;
+    }
+    selector = { $and: [tableSelector, selector] };
+  }
+
+  // Publish the table's fields only: those the client asked for among
+  // them, or all of them. A table without any field publishes whole
+  // documents, which is what its own client asks for.
+  const tableFields = getTableFields(table);
+  const findOptions = {};
+  if (!_.isEmpty(tableFields)) {
+    const requested = _.pick(tableFields, _.keys(fields || {}));
+    findOptions.fields = _.isEmpty(requested) ? tableFields : requested;
+  }
+
+  return table.collection.find(selector, findOptions);
 });
 
 Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, skip, limit, searchTerm) {
@@ -72,7 +124,7 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
   // from this function, with sensitive data, there is
   // a chance someone could do a query and learn something
   // just based on whether a result is found or not.
-  if (typeof table.allow === 'function' && !table.allow(this.userId)) {
+  if (typeof table.allow === 'function' && !(await table.allow(this.userId))) {
     this.ready();
     return;
   }
@@ -81,7 +133,7 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
 
   // Allow the user to modify the selector before we use it
   if (typeof table.changeSelector === 'function') {
-    newSelector = table.changeSelector(newSelector, this.userId);
+    newSelector = await table.changeSelector(newSelector, this.userId);
   }
 
   // Apply the server side selector specified in the tabular
@@ -89,7 +141,7 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
   // them using $and, allowing both selectors to have
   // the same keys.
   if (typeof table.selector === 'function') {
-    const tableSelector = table.selector(this.userId);
+    const tableSelector = await table.selector(this.userId);
     if (_.isEmpty(newSelector)) {
       newSelector = tableSelector;
     } else {
@@ -124,7 +176,7 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
     const paths = getSearchPaths(table);
     const newSort = transformSortArray(findOptions.sort);
 
-    filteredRecordIds = table.searchCustom(
+    filteredRecordIds = await table.searchCustom(
       this.userId,
       newSelector,
       tokens,
@@ -197,13 +249,17 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
 
   // Handle docs being added or removed from the result set.
   let initializing = true;
-  const handle = filteredCursor?.observeChanges({
-    added: function (id) {
+  // Awaited: the initial `added` calls (one per document already in the
+  // result set) arrive before observeChangesAsync resolves, so they must
+  // still see `initializing` true.
+  const handle = await filteredCursor?.observeChangesAsync({
+    added: async function (id) {
       if (initializing) {
         return;
       }
       //console.log('ADDED');
       filteredRecordIds.push(id);
+      await updateRecords();
     },
     removed: async function (id) {
       //console.log('REMOVED');
@@ -228,7 +284,7 @@ Meteor.publish('tabular_getInfo', async function (tableName, selector, sort, ski
   // care of sending the client any removed messages.
   this.onStop(() => {
     Meteor.clearInterval(interval);
-    handle?.then(( h ) => { h.stop(); });
+    handle?.stop();
   });
 });
 
