@@ -132,6 +132,9 @@ describe('rendering', () => {
   describe('search.onEnterOnly', () => {
     const searchInput = () => container.querySelector('.dt-search input, .dataTables_filter input');
     const type = (input, value, keyCode) => {
+      // As a user's search box: DataTables resets the value of a box
+      // without the focus when the table is drawn
+      input.focus();
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, keyCode }));
@@ -140,19 +143,20 @@ describe('rendering', () => {
     // With server-side processing, DataTables waits 400 ms after the last
     // key before it searches
     const SEARCH_DELAY = 700;
+    const search = () => new DataTable.Api(`#${TABLE_ID}`).search();
+    // The search box is there and the table has its rows
+    const tableIsReady = () => Boolean(searchInput()) && container.querySelectorAll('tbody td').length > 1;
 
     // Types in the search box, first without and then with the ENTER key
     const expectSearchOnEnterOnly = async () => {
-      const api = new DataTable.Api(`#${TABLE_ID}`);
       const input = searchInput();
 
       type(input, 'abc', 67);
       await pause(SEARCH_DELAY);
-      expect(api.search(), 'search after typing').to.equal('');
+      expect(search(), 'search after typing').to.equal('');
 
       type(input, 'abc', 13);
-      await pause(SEARCH_DELAY);
-      expect(api.search(), 'search after ENTER').to.equal('abc');
+      await waitFor(() => search() === 'abc', 'the search after ENTER');
     };
 
     it('searches on every key by default', async () => {
@@ -161,13 +165,11 @@ describe('rendering', () => {
         columns: [{ data: 'title', title: 'Title' }],
         drawCallback () { draws++; },
       });
-      await waitFor(() => draws > 0 && searchInput(), 'the table');
+      await waitFor(() => draws > 0 && tableIsReady(), 'the table');
       await pause(50);
-      const api = new DataTable.Api(`#${TABLE_ID}`);
 
       type(searchInput(), 'abc', 67);
-      await pause(SEARCH_DELAY);
-      expect(api.search()).to.equal('abc');
+      await waitFor(() => search() === 'abc', 'the search');
     });
 
     it('searches only on ENTER', async () => {
@@ -177,7 +179,7 @@ describe('rendering', () => {
         search: { onEnterOnly: true },
         drawCallback () { complete = true; },
       });
-      await waitFor(() => complete && searchInput(), 'the table');
+      await waitFor(() => complete && tableIsReady(), 'the table');
       await pause(50);
       await expectSearchOnEnterOnly();
     });
@@ -210,7 +212,7 @@ describe('rendering', () => {
         search: { onEnterOnly: true },
         drawCallback () { complete = true; },
       });
-      await waitFor(() => complete && searchInput(), 'the table');
+      await waitFor(() => complete && tableIsReady(), 'the table');
       await pause(50);
       expectHintUntilEnter('Search:', 'Press enter to filter');
     });
@@ -226,7 +228,7 @@ describe('rendering', () => {
         },
         drawCallback () { complete = true; },
       });
-      await waitFor(() => complete && searchInput(), 'the table');
+      await waitFor(() => complete && tableIsReady(), 'the table');
       await pause(50);
       expectHintUntilEnter('Rechercher :', 'Appuyez sur Entrée pour filtrer');
     });
@@ -238,7 +240,7 @@ describe('rendering', () => {
         search: { onEnterOnly: true },
         initComplete (...args) { calls.push(args); },
       });
-      await waitFor(() => calls.length > 0, 'initComplete');
+      await waitFor(() => calls.length > 0 && tableIsReady(), 'initComplete');
       await expectSearchOnEnterOnly();
     });
   });
