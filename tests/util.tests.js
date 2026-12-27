@@ -6,7 +6,6 @@ import {
   objectsAreEqual,
   getMongoSort
 } from '../common/util.js';
-import { GenerateBothColumns, createRegExpField } from './reusedFunctions';
 
 describe('common/util', () => {
   it(cleanFieldName.name, () => {
@@ -40,18 +39,15 @@ describe('common/util', () => {
 	// More complex Util Functions
 	//
 	it(getMongoSort.name, () =>{
-		// Note sort does not work on columns run through the parseMultiField
-		// function because the order of the columns in the array changes,
-		// instead, the first class in a spaced-separated list is used
-		const SpacedClassList = ["ClassOne", "ClassTwo ClassThree"]
-		const BothCols = GenerateBothColumns(SpacedClassList)
+		// `order` is the DataTables order array; `column` is an index into
+		// the table's columns, whose `data` property names the field to sort on
+		const columns = [{ data: 'ClassOne' }, { data: 'ClassTwo' }]
 		const order = [{
 			column: 1,
 			dir: 'asc'
 		}]
-		// const ExpectedOutput =  [["ClassTwo","asc"]]
-		const ExpectedOutput =  [["url","asc"]]
-		const Output = getMongoSort(order, BothCols.columns)
+		const ExpectedOutput =  [["ClassTwo","asc"]]
+		const Output = getMongoSort(order, columns)
 		expect(Output).to.deep.equal(ExpectedOutput)
 	})
 })

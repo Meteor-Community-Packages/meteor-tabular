@@ -1,18 +1,20 @@
-import { createMongoDBQuery } from '../common/util.js';
-import { LogResults, GenerateBothColumns, createRegExpField } from './reusedFunctions.js';
+import getPubSelector from '../client/getPubSelector.js';
+import { dataTablesColumns } from './reusedFunctions.js';
 import { expect } from 'chai'
 
+//
+// The Mongo search query is built by `createMongoSearchQuery`, which is
+// private to client/getPubSelector.js, so it is tested through
+// `getPubSelector`:
+//
+// getPubSelector(selector, searchString, searchFields, searchCaseInsensitive,
+//   splitSearchByWhitespace, columns, tableColumns)
+//
 describe('mongoDBQuery', () => {
-  //
-  // Integration Testing (should be basic case of createRegExp):
-  //
   // Most Basic Test
-  it('Util createMongoDBQuery - Single Column', () => {
-    let SpacedClassList = ["one"]
+  it('search query - Single Column', () => {
     let searchString = 'TestSearch'
-    let BothCols = GenerateBothColumns(SpacedClassList)
-    // let Output = createMongoDBQuery(BothCols.ExpectedOutput)
-    let Output = createMongoDBQuery({}, searchString, {}, true, true, BothCols.ExpectedOutput)
+    let Output = getPubSelector({}, searchString, ['one'], true, true, null, [])
     let ExpectedOutput = {
       "$and": [
         {},
@@ -28,16 +30,14 @@ describe('mongoDBQuery', () => {
         }
       ]
     }
-    expect(output).to.equal(ExpectedOutput)
+    expect(Output).to.deep.equal(ExpectedOutput)
   })
 
   // Multiple Query - More Complicated
-  it('Util createMongoDBQuery - Multiple Query', () => {
-    let SpacedClassList = ["one two"]
+  it('search query - Multiple Query', () => {
     let searchString = 'TestSearch'
-    let BothCols = GenerateBothColumns(SpacedClassList)
-    let Output = createMongoDBQuery({}, searchString, {},
-      true, true, BothCols.ExpectedOutput)
+    let Output = getPubSelector({}, searchString, ['one', 'two'],
+      true, true, null, [])
 
     let ExpectedOutput = {
       "$and": [
@@ -60,14 +60,12 @@ describe('mongoDBQuery', () => {
         }
       ]
     }
-    expect(output).to.equal(ExpectedOutput)
+    expect(Output).to.deep.equal(ExpectedOutput)
   })
 
   // With Existing Selector - Much More Complicated
-  it('Util createMongoDBQuery - Existing Selector', () => {
-    let SpacedClassList = ["one"]
+  it('search query - Existing Selector', () => {
     let searchString = 'TestSearch'
-    let BothCols = GenerateBothColumns(SpacedClassList)
     let selector = {
       "$and": [
         {},
@@ -83,8 +81,8 @@ describe('mongoDBQuery', () => {
         }
       ]
     }
-    let Output = createMongoDBQuery(selector, searchString, {},
-      true, true, BothCols.ExpectedOutput)
+    let Output = getPubSelector(selector, searchString, ['one'],
+      true, true, null, [])
 
     let ExpectedOutput = {
       "$and": [
@@ -115,17 +113,16 @@ describe('mongoDBQuery', () => {
         }
       ]
     }
-    expect(output).to.equal(ExpectedOutput)
+    expect(Output).to.deep.equal(ExpectedOutput)
   })
 
   // With Specified Columns - Much Much More Useful to User
-  it('Util createMongoDBQuery - Specified Columns', () => {
-    let SpacedClassList = ["three", "four"]
+  it('search query - Specified Columns', () => {
     let searchString = 'TestSearch'
-    // This must be an object and not an array:
-    let Input = createRegExpField(SpacedClassList, searchString, {})
-    let Output = createMongoDBQuery({}, searchString,
-      Input, true, true, {})
+    // Columns searched individually (`column().search()`) are queried
+    // instead of the table's search fields
+    let columns = dataTablesColumns(['three', 'four'], searchString)
+    let Output = getPubSelector({}, null, ['one'], true, true, columns, [])
     let ExpectedOutput = {
       "$and": [
         {},
@@ -147,6 +144,6 @@ describe('mongoDBQuery', () => {
         }
       ]
     }
-    expect(output).to.equal(ExpectedOutput)
+    expect(Output).to.deep.equal(ExpectedOutput)
   })
 })
