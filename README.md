@@ -164,6 +164,17 @@ Template.myTemplate.helpers({
 });
 ```
 
+This selector comes from the client, so the server only accepts fields in it that the table lets a client see: the `data` fields of its columns and its `extraFields`. To filter on a field that is not in the table, with a selector such as `{genre: "Crime"}`, list the field in the `selectorFields` option of the table:
+
+```js
+new Tabular.Table({
+  // other properties...
+  selectorFields: ['genre']
+});
+```
+
+See [Security](#security) for the details.
+
 If you want to limit what is published to the client for security reasons you can provide a selector in the constructor which will be used by the publications. Selectors provided this way will be combined with selectors provided to the template using an AND relationship. Both selectors may query on the same fields if necessary.
 
 ```js
@@ -370,6 +381,53 @@ TabularTables.Books = new Tabular.Table({
 *Note: Every time the table data changes, you can expect `allow` to be called 1 or 2 times and `allowFields` to be called 0 or 1 times. If the table uses your own custom publish function, then `allow` will be called 1 time and `allowFields` will never be called.*
 
 If you need to be sure that certain fields are never published or if different users can access different fields, use `allowFields`. Otherwise just use `allow`.
+
+`allow`, `allowFields`, the `selector` option and `changeSelector` can be async functions (or return a Promise): the publications wait for their result.
+
+### The Selector and the Sort of a Client
+
+The `selector` given to the `tabular` template, the search and the sort order are sent by the client, and a client can send other ones than those your templates use. The server accepts them only when they stay within what the table lets a client see:
+
+- The fields they name have to be fields of the table: the `data` fields of its columns, its `extraFields`, the `_id`, and the fields listed in its `selectorFields` option. A table that has none of these and uses the built-in publication publishes whole documents, so there every field can be used.
+- The selector can use the operators that compare a field with a value (`$in`, `$gt`, `$regex`, `$exists`, ...) and `$and`, `$or` and `$nor`. Operators that run code or look at a whole document, such as `$where` and `$expr`, are refused.
+
+A subscription that does not follow these rules is refused. The table then stays empty, and the browser console and the server log name the field or the operator that was refused.
+
+```js
+TabularTables.Books = new Tabular.Table({
+  // other properties...
+  columns: [
+    {data: "title", title: "Title"},
+    {data: "author", title: "Author"}
+  ],
+  // not shown in the table, but the client may filter and sort on them
+  selectorFields: ['genre', 'publishedAt']
+});
+```
+
+List in `selectorFields` only fields a client of the table is allowed to know about: being able to filter on a field tells something about its content.
+
+The `selector` option of the table and `changeSelector` run on the server and can use any field and any operator. Use them for everything that decides what a user is allowed to see. The selector of the template only narrows down what is displayed.
+
+### HTML in the Data
+
+The data of a column is displayed as text: HTML in it is escaped. A column with a `render` function or a `tmpl` template decides itself what is displayed. What a `render` function returns is inserted in the page as HTML, so escape there what comes from your documents:
+
+```js
+import { _ } from 'meteor/underscore';
+
+{
+  data: "title",
+  title: "Title",
+  render: (value) => `<strong>${_.escape(value)}</strong>`
+}
+```
+
+To display a field that holds HTML you trust, add a `render` function that returns it as it is: `render: (value) => value`.
+
+### Reporting a Vulnerability
+
+See the [security policy](https://github.com/Meteor-Community-Packages/meteor-tabular/blob/master/SECURITY.md).
 
 ## Caching the Documents
 
