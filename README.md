@@ -115,7 +115,7 @@ Then, somewhere in your client JavaScript:
 
 ```js
 import { $ } from 'meteor/jquery';
-import Tabular from 'meteor/aldeeed:tabular'
+import Tabular from 'meteor/aldeed:tabular'
 import dataTablesBootstrap from 'datatables.net-bs';
 import 'datatables.net-bs/css/dataTables.bootstrap.css';
 // and maybe other DT imports
@@ -130,11 +130,11 @@ Tabular.init()
 **Datatables 2.x**
 
 ```js
-import DataTables from 'datatables.net-bs';
+import DataTable from 'datatables.net-bs';
 import 'datatables.net-bs/css/dataTables.bootstrap.css';
 // and maybe other DT imports
 
-Tabular.init({ DataTables })
+Tabular.init({ DataTable })
 ```
 
 ## Example
@@ -788,14 +788,28 @@ If you are using the default DataTables theme, you can use the `dom` option inst
 
 ## Run the tests
 
-You can run the tests the classic way using the browser
+The tests run with [meteortesting:mocha](https://github.com/meteortesting/meteor-mocha) in the `test-proxy` app. Install its dependencies once:
 
-````shell
-$ meteor npm tun test:browser
-````
+```shell
+$ cd test-proxy
+$ meteor npm install
+$ cd ..
+```
 
-or headless using [mtest](https://github.com/zodern/mtest)
+Then run the tests once in a headless browser, as CI does:
+
+```shell
+$ meteor npm run test:ci
+```
+
+or headless, running them again at every change:
 
 ```shell
 $ meteor npm run test:headless
+```
+
+or in your own browser. The server tests run in the terminal, and the client tests run when you open http://localhost:3000:
+
+```shell
+$ meteor npm run test:browser
 ```
