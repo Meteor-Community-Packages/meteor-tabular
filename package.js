@@ -3,7 +3,7 @@
 Package.describe({
   name: 'aldeed:tabular',
   summary: 'Datatables for large or small datasets in Meteor',
-  version: '3.0.0-rc.6',
+  version: '3.0.0-rc.7',
   git: 'https://github.com/Meteor-Community-Packages/meteor-tabular.git'
 });
 
