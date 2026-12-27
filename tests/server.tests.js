@@ -3,6 +3,7 @@ import { Mongo } from 'meteor/mongo';
 import { Random } from 'meteor/random';
 import { expect } from 'chai';
 import Tabular from '../server/main'
+import './renderTables.js';
 
 // Runs a publication's handler with a fake subscription that records what
 // it would send to the client.

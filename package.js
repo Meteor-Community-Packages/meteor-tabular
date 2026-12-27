@@ -57,6 +57,10 @@ Package.onTest(function(api) {
     'jquery@1.11.11 || 3.0.2',
     'mongo',
     'random',
+    'blaze@2.9.0 || 3.0.0',
+    'templating',
+    'reactive-var',
+    'tracker',
   ]);
 
   // Load this first:

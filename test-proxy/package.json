@@ -12,6 +12,8 @@
     "@babel/runtime": "^7.23.5",
     "chai": "^5.2.1",
     "meteor-node-stubs": "^1.2.12",
-    "puppeteer": "^24.16.1"
+    "puppeteer": "^24.16.1",
+    "datatables.net": "2.3.8",
+    "jquery": "^3.7.1"
   }
 }
