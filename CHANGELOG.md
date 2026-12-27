@@ -33,7 +33,7 @@ Security release, with nothing else in it.
 
 #### Security
 
-- [GHSA-fpfm-gwfp-m3pr](https://github.com/Meteor-Community-Packages/meteor-tabular/security/advisories/GHSA-fpfm-gwfp-m3pr) (critical): `tabular_genericPub` published whatever a client asked for. Any DDP client could read documents outside a table's `selector`, documents of a table with its own `pub`, every document by sending a regular expression as an id, and fields the table does not show. The publication now:
+- [GHSA-fpfm-gwfp-m3pr](https://github.com/Meteor-Community-Packages/meteor-tabular/security/advisories/GHSA-fpfm-gwfp-m3pr) (critical): `tabular_genericPub` published whatever a client asked for. Any DDP client could read documents outside a table's `selector`, documents of a table with its own `pub`, documents whose ids it does not know, and fields the table does not show. The publication now:
   - accepts only strings and `ObjectID`s as `ids`;
   - applies the table's server-side `selector`. A `selector` function that returns no selector publishes nothing;
   - serves only tables that do not have their own `pub`;
