@@ -14,6 +14,8 @@ Please open an issue if you like to help out with maintenance on this package.
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 **Table of Contents**  *generated with [DocToc](https://github.com/thlorenz/doctoc)*
 
+- [Versions](#versions)
+  - [Updating from 2.x to 3.0](#updating-from-2x-to-30)
 - [Features](#features)
 - [Installation](#installation)
 - [Installing and Configuring a Theme](#installing-and-configuring-a-theme)
@@ -49,12 +51,22 @@ Please open an issue if you like to help out with maintenance on this package.
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
-## ATTENTION: Release v3 and datatables 2.x
+## Versions
 
-Version 3.0 is Meteor 3 compatible but **slightly breaking** in order to support more flexibility in importing
-different versions of DataTables.
+| Your app runs on | Use | Install |
+| --- | --- | --- |
+| Meteor 3 | `aldeed:tabular` 3.x, described in this README | `meteor add aldeed:tabular` |
+| Meteor 2 | `aldeed:tabular` 2.1.x ([README](https://github.com/Meteor-Community-Packages/meteor-tabular/blob/v2.1.4/README.md)) | `meteor add aldeed:tabular` |
 
-Read the respective sections on how to install/setup aldeed:tabular v3
+The [changelog](CHANGELOG.md) lists what changed in each version.
+
+### Updating from 2.x to 3.0
+
+Version 3.0 is for Meteor 3. Apart from that, three things change for an application:
+
+1. **DataTables is no longer part of the package.** Install the DataTables packages you want, version 1 or 2, and give DataTables to the package with `Tabular.init()` before a table is rendered. See [Installing and Configuring a Theme](#installing-and-configuring-a-theme).
+2. **The functions of a table can be async.** `allow`, `allowFields`, `selector`, `changeSelector` and `alternativeCount` run on the server, where the collection API of Meteor 3 is async: use `await` in them, for example `await Roles.userIsInRoleAsync(userId, 'admin')`.
+3. **The security checks of 2.1.3 and 2.1.4 are part of it.** If you update from an older version, read the "Changed" notes of [2.1.3 and 2.1.4](CHANGELOG.md#21x): the fields a table publishes, the fields a template `selector` can use (`selectorFields`), and HTML in the data being shown as text.
 
 ## Features
 
@@ -91,7 +103,7 @@ $ npm install --save jquery@latest datatables.net-bs@latest
 > Heads up! If you want to use datatables 2.x and newer, you need to [recompile these modules](https://guide.meteor.com/using-npm-packages#recompile)
 > or they will not detect the correct jquery module :-(
 
-FOr this, open `package.json` and add to the `"meteor": {...}` the the nodes modules to recompile:
+For this, open `package.json` and add to `"meteor": {...}` the node modules to recompile:
 
 ```json
 {
@@ -106,7 +118,7 @@ FOr this, open `package.json` and add to the `"meteor": {...}` the the nodes mod
 }
 ```
 
-In this example the datatables core and bootstrap are recopmiled.
+In this example the datatables core and bootstrap are recompiled.
 While core (`datatables.net`) is always to be added, the other packages may vary, depending on your needs.
 
 Then, somewhere in your client JavaScript:

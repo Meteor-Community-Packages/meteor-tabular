@@ -3,20 +3,20 @@
 Package.describe({
   name: 'aldeed:tabular',
   summary: 'Datatables for large or small datasets in Meteor',
-  version: '3.0.0-rc.8',
+  version: '3.0.0',
   git: 'https://github.com/Meteor-Community-Packages/meteor-tabular.git'
 });
 
 
 Package.onUse(function(api) {
-  api.versionsFrom([ '1.3', '2.8.0', '3.0']);
+  api.versionsFrom(['3.0']);
   api.use([
     'check',
     'ecmascript',
     'underscore',
     'mongo',
     'blaze@2.9.0 || 3.0.0',
-    'templating',
+    'templating@1.4.4',
     'reactive-var',
     'tracker',
     'session'
@@ -45,7 +45,7 @@ Package.onUse(function(api) {
 });
 
 Package.onTest(function(api) {
-  api.versionsFrom([ '1.3', '2.8.0', '3.0']);
+  api.versionsFrom(['3.0']);
   api.use(['aldeed:tabular', 'meteortesting:mocha@3.3.0']);
   api.use([
     'anti:fake',
@@ -59,7 +59,7 @@ Package.onTest(function(api) {
     'random',
     'ddp-client',
     'blaze@2.9.0 || 3.0.0',
-    'templating',
+    'templating@1.4.4',
     'reactive-var',
     'tracker',
   ]);
