@@ -1,7 +1,9 @@
 import { Meteor } from 'meteor/meteor';
+import { Mongo } from 'meteor/mongo';
 import { check, Match } from 'meteor/check';
 import { _ } from 'meteor/underscore';
 import Tabular from '../common/Tabular';
+import { cleanFieldName } from '../client/util';
 
 /*
  * These are the two publications used by TabularTable.
@@ -20,14 +22,36 @@ import Tabular from '../common/Tabular';
  * reactivity on the client.
  */
 
+// The fields a table publishes: those of its columns, plus `extraFields`.
+// This is what the client computes in client/tableInit.js and asks for.
+function getTableFields(table) {
+  const tableFields = {};
+  const columns = table.options.columns || [];
+  columns.forEach(({ data }) => {
+    if (typeof data === 'string') {
+      tableFields[cleanFieldName(data)] = 1;
+    }
+  });
+  return _.extend(tableFields, table.extraFields);
+}
+
 Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
   check(tableName, String);
-  check(ids, Array);
+  // Only document ids: anything else in `$in`, such as a regular expression,
+  // is a query of its own.
+  check(ids, [Match.OneOf(String, Mongo.ObjectID)]);
   check(fields, Match.Optional(Object));
 
   const table = Tabular.tablesByName[tableName];
   if (!table) {
     // We throw an error in the other pub, so no need to throw one here
+    this.ready();
+    return;
+  }
+
+  // A table that has its own publication is published by that one only,
+  // with its own checks.
+  if (table.pub !== 'tabular_genericPub') {
     this.ready();
     return;
   }
@@ -44,7 +68,31 @@ Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
     return;
   }
 
-  return table.collection.find({_id: {$in: ids}}, {fields: fields});
+  // Apply the server side selector specified in the tabular
+  // table constructor, as tabular_getInfo does: the ids come
+  // from the client.
+  let selector = {_id: {$in: ids}};
+  if (typeof table.selector === 'function') {
+    const tableSelector = table.selector(this.userId);
+    // A selector function that returns no selector publishes nothing
+    if (!_.isObject(tableSelector)) {
+      this.ready();
+      return;
+    }
+    selector = {$and: [tableSelector, selector]};
+  }
+
+  // Publish the table's fields only: those the client asked for among
+  // them, or all of them. A table without any field publishes whole
+  // documents, which is what its own client asks for.
+  const tableFields = getTableFields(table);
+  const findOptions = {};
+  if (!_.isEmpty(tableFields)) {
+    const requested = _.pick(tableFields, _.keys(fields || {}));
+    findOptions.fields = _.isEmpty(requested) ? tableFields : requested;
+  }
+
+  return table.collection.find(selector, findOptions);
 });
 
 Meteor.publish('tabular_getInfo', function (tableName, selector, sort, skip, limit) {
