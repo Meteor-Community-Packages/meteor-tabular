@@ -5,7 +5,7 @@ import { Tracker } from 'meteor/tracker';
 import { expect } from 'chai';
 import DataTable from 'datatables.net';
 import Tabular from 'meteor/aldeed:tabular';
-import { RenderDocs, RENDER_TABLE } from './renderTables.js';
+import { RenderDocs, RENDER_TABLE, RENDER_TABLE_EXTRA } from './renderTables.js';
 
 // DataTables 2 is passed to Tabular; DataTables 1 registers itself as a
 // jQuery plugin, which Tabular uses when it is given nothing.
@@ -30,9 +30,9 @@ describe('rendering', () => {
 
   // Defines the table with the given options and renders it with the
   // `tabular` template, as `{{> tabular table=... id=...}}` does.
-  const render = (options) => {
+  const render = (options, name = RENDER_TABLE) => {
     const table = new Tabular.Table({
-      name: RENDER_TABLE,
+      name,
       collection: RenderDocs,
       ...options,
     });
@@ -53,6 +53,30 @@ describe('rendering', () => {
       container.remove();
       container = null;
     }
+  });
+
+  describe('documents', () => {
+    const cells = () => [...container.querySelectorAll('tbody td')].map(td => td.textContent);
+
+    it('renders the documents of the collection', async () => {
+      render({ columns: [{ data: 'title', title: 'Title' }] });
+      await waitFor(() => cells().includes('Alpha') && cells().includes('Beta'), 'the rows');
+      expect(cells()).to.have.members(['Alpha', 'Beta']);
+      // Only the fields of the table are published
+      expect(RenderDocs.find().fetch().map(doc => Object.keys(doc).sort()))
+        .to.deep.equal([['_id', 'title'], ['_id', 'title']]);
+    });
+
+    it('renders a column that uses a field from extraFields', async () => {
+      render({
+        columns: [
+          { data: 'title', title: 'Title' },
+          { title: 'Other', render: (value, type, doc) => `other ${doc.notInTheTable}` },
+        ],
+        extraFields: ['notInTheTable'],
+      }, RENDER_TABLE_EXTRA);
+      await waitFor(() => cells().includes('other a') && cells().includes('other b'), 'the rows');
+    });
   });
 
   describe('titleFn', () => {
