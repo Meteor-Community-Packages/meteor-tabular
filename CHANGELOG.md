@@ -1,0 +1,124 @@
+# Changelog
+
+The published versions of `aldeed:tabular`, newest first within each release line. Versions before 2.1.2 are described in the [GitHub releases](https://github.com/Meteor-Community-Packages/meteor-tabular/releases) and the commit history.
+
+There are three release lines:
+
+- **3.0.0 release candidates**, for Meteor 3, developed on `master`.
+- **2.2.2 release candidates**, for Meteor 2, on the `meteor-2.x` branch.
+- **2.1.x**, the stable versions.
+
+Meteor does not move an application to a newer release candidate by itself: name the version, for example `meteor add aldeed:tabular@3.0.0-rc.7`.
+
+## 3.0.0 release candidates (Meteor 3)
+
+### 3.0.0-rc.7 - 2026-12-27
+
+#### Fixed
+
+- The table shows a document that is added without waiting for the periodic refresh: `tabular_getInfo` sends the new ids when a document is added. ([#476](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/476), Massimo Menichinelli)
+- The `initComplete` and `headerCallback` options no longer replace the package's own callbacks, so `titleFn` and `search.onEnterOnly` keep working when they are set. ([#471](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/471), Pierre Wieser)
+- `search.onEnterOnly` works with DataTables 2; the option did nothing there.
+- `search.onEnterOnly` keeps the "Search:" label and shows its hint after it. The hint can be translated with `language: { 'Press enter to filter': '...' }`.
+
+#### Changed
+
+- `master` carries the 3.0 code: `migration/3.0` is merged into it. ([#459](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/459), [#483](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/483))
+- README: `Tabular.init({ DataTable })` for DataTables 2, the import path, how to run the tests.
+- Tests: server tests for both publications and client rendering tests. The test scripts in the root `package.json` work again.
+
+### 3.0.0-rc.6 - 2026-12-27
+
+Security release, with nothing else in it.
+
+#### Security
+
+- [GHSA-fpfm-gwfp-m3pr](https://github.com/Meteor-Community-Packages/meteor-tabular/security/advisories/GHSA-fpfm-gwfp-m3pr) (critical): `tabular_genericPub` published whatever a client asked for. Any DDP client could read documents outside a table's `selector`, documents of a table with its own `pub`, every document by sending a regular expression as an id, and fields the table does not show. The publication now:
+  - accepts only strings and `ObjectID`s as `ids`;
+  - applies the table's server-side `selector`. A `selector` function that returns no selector publishes nothing;
+  - serves only tables that do not have their own `pub`;
+  - awaits `allow` and `allowFields`, which can be async functions. An async check used to count as passed; ([#475](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/475), Massimo Menichinelli)
+  - publishes only the fields the table is defined with: the `data` fields of its columns and its `extraFields`.
+
+  Reported by [@tonghuaroot](https://github.com/tonghuaroot), whose report also proposed the fix this release is based on.
+
+#### Changed
+
+- Behaviour change that comes with the fix: a client can no longer ask `tabular_genericPub` for fields the table is not defined with. The package's own client asks for exactly the table's fields, so tables are unchanged. Code that subscribes to `tabular_genericPub` itself and relies on other fields has to list them in `extraFields`. A table without any column `data` field and without `extraFields` still publishes whole documents.
+- A `columns` function is now also called on the server.
+
+### 3.0.0-rc.5 - 2025-08-12
+
+- New `extraFieldWithSubDocument` option, to publish only the sub-fields a table uses instead of whole sub-documents. ([#466](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/466), Ricardo Aragao)
+- A test suite that runs in CI, in the `test-proxy` app. (Jan Küster)
+
+### 3.0.0-rc.4 - 2024-10-14
+
+- DataTables is no longer bundled or pinned by the package. The application installs it and passes it in with the new `Tabular.init()`, which avoids import problems on the client. (Jan Küster)
+
+### 3.0.0-rc.3 - 2024-09-05
+
+- `tabular_getInfo` observes with `observeChangesAsync`. ([#462](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/462), Thomas Doki-Thonon)
+
+### 3.0.0-rc.2 - 2024-09-04
+
+- `tabular_getInfo` awaits `selector`, `allow`, `changeSelector` and `searchCustom`, so they can be async functions. ([#460](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/460), Thomas Doki-Thonon)
+
+### 3.0.0-rc.1 - 2024-08-30
+
+- Built for the stable Meteor 3.0. (Jan Küster)
+- `tabular_getInfo` returns each id only once. ([#458](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/458), Pierre Wieser)
+
+### 3.0.0-rc.0 - 2024-06-14
+
+- First version for Meteor 3: the server uses the async collection API and the publications are async. ([#457](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/457), Pierre Wieser)
+- Works with DataTables 2.
+- `alternativeCount` can be async.
+
+## 2.2.2 release candidates (Meteor 2)
+
+### 2.2.2-rc.3 - 2026-12-27
+
+Security release, with nothing else in it.
+
+#### Security
+
+- [GHSA-fpfm-gwfp-m3pr](https://github.com/Meteor-Community-Packages/meteor-tabular/security/advisories/GHSA-fpfm-gwfp-m3pr) (critical): `tabular_genericPub` published whatever a client asked for. It now accepts only strings and `ObjectID`s as `ids`, applies the table's server-side `selector`, serves only tables that do not have their own `pub`, and publishes only the fields the table is defined with (the `data` fields of its columns and its `extraFields`). Reported by [@tonghuaroot](https://github.com/tonghuaroot), whose report also proposed the fix this release is based on.
+
+#### Changed
+
+- The same behaviour change as in 3.0.0-rc.6: fields a table is not defined with are no longer published; list them in `extraFields`.
+- A `columns` function is now also called on the server.
+
+### 2.2.2-rc.2 - 2025-08-12
+
+- Optional deterministic sort, which appends `_id` to the sort. ([#465](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/465), Mark Lynch)
+
+### 2.2.2-rc.1 - 2024-06-14
+
+- A `limit` of `null` is handled. ([#456](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/456), Mark Lynch)
+
+### 2.2.2-rc.0 - 2023-11-28
+
+- Custom search, and more of the search is configurable. ([#448](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/448), Mark Lynch)
+- Fixed a memory leak: the Blaze views of the cells are removed when the table is refreshed or destroyed. (Mark Lynch)
+- The `columns` option can be a function. ([#424](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/424), Blake Bourque)
+- Fixed several tables on the same page, and removed the TAPi18n dependency. ([#442](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/442), Thomas Doki-Thonon)
+
+## 2.1.x
+
+### 2.1.3 - 2026-12-27
+
+Security release, with nothing else in it.
+
+#### Security
+
+- [GHSA-fpfm-gwfp-m3pr](https://github.com/Meteor-Community-Packages/meteor-tabular/security/advisories/GHSA-fpfm-gwfp-m3pr) (critical): `tabular_genericPub` published whatever a client asked for. It now accepts only strings and `ObjectID`s as `ids`, applies the table's server-side `selector`, serves only tables that do not have their own `pub`, and publishes only the fields the table is defined with (the `data` fields of its columns and its `extraFields`). Reported by [@tonghuaroot](https://github.com/tonghuaroot), whose report also proposed the fix this release is based on.
+
+#### Changed
+
+- The same behaviour change as in 3.0.0-rc.6: fields a table is not defined with are no longer published; list them in `extraFields`.
+
+### 2.1.2 - 2022-01-24
+
+- Fixed the document removal observer, which did not fire, so that the table did not update automatically. ([#441](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/441))
