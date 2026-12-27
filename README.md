@@ -863,8 +863,11 @@ The tests run with [meteortesting:mocha](https://github.com/meteortesting/meteor
 ```shell
 $ cd test-proxy
 $ meteor npm install
+$ meteor npx playwright install chromium
 $ cd ..
 ```
+
+The last command downloads the browser the client tests run in, with [Playwright](https://playwright.dev/).
 
 Then run the tests once in a headless browser, as CI does:
 
