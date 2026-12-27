@@ -23,6 +23,13 @@ function tableInit(tabularTable, template) {
 
     _.extend(options, templateColumnOptions(template, column));
 
+    // DataTables writes the data of a cell into the page as HTML. Unless
+    // the column says how it is displayed, with `render` or `tmpl`, its
+    // data is shown as text.
+    if (typeof column.data === 'string' && !column.render && !column.tmpl) {
+      options.render = renderAsText;
+    }
+
     // `templateColumnOptions` might have set defaultContent option. If not, we need it set
     // to something to protect against errors from null and undefined values.
     if (!options.defaultContent) {
@@ -61,6 +68,24 @@ function tableInit(tabularTable, template) {
   template.tabular.searchFields = searchFields;
 
   return columns;
+}
+
+// Escapes the HTML in the strings of a cell's data
+function escapeHtml(data) {
+  if (typeof data === 'string') {
+    return _.escape(data);
+  }
+  if (_.isArray(data)) {
+    return data.map(escapeHtml);
+  }
+  return data;
+}
+
+// The default `render` of a column: its data is displayed as text, not
+// as HTML. The other types DataTables asks for (sort, filter, type) get
+// the data as it is.
+function renderAsText(data, type) {
+  return type === 'display' ? escapeHtml(data) : data;
 }
 
 // The `tmpl` column option is special for this package. We parse it into other column options
