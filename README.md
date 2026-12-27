@@ -1,6 +1,13 @@
 aldeed:tabular
 =========================
 
+> **This release line is retired.** `2.2.2-rc.4` is the last version of the 2.2.2 release candidates. It stays installable, but the line gets no further versions, security fixes included.
+>
+> - On Meteor 3, use `aldeed:tabular` 3.x, which has the features of this line: see the [README on master](https://github.com/Meteor-Community-Packages/meteor-tabular#readme).
+> - On Meteor 2, the supported versions are 2.1.x ([README](https://github.com/Meteor-Community-Packages/meteor-tabular/blob/v2.1.4/README.md)). They do not have the features of this line.
+>
+> See the [changelog](https://github.com/Meteor-Community-Packages/meteor-tabular/blob/master/CHANGELOG.md).
+
 A Meteor package that creates reactive [DataTables](http://datatables.net/) in an efficient way, allowing you to display the contents of enormous collections without impacting app performance.
 
 
