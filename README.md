@@ -60,6 +60,8 @@ Please open an issue if you like to help out with maintenance on this package.
 
 The [changelog](CHANGELOG.md) lists what changed in each version.
 
+The 2.2.2 release candidates for Meteor 2 are retired: 2.2.2-rc.4 is the last one, and it gets no further fixes. Their features are in 3.x.
+
 ### Updating from 2.x to 3.0
 
 Version 3.0 is for Meteor 3. Apart from that, three things change for an application:

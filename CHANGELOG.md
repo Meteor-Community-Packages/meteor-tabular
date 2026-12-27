@@ -2,13 +2,12 @@
 
 The published versions of `aldeed:tabular`, newest first within each release line. Versions before 2.1.2 are described in the [GitHub releases](https://github.com/Meteor-Community-Packages/meteor-tabular/releases) and the commit history.
 
-There are three release lines:
+There are two release lines:
 
 - **3.x**, the stable versions for Meteor 3, developed on `master`.
 - **2.1.x**, the stable versions for Meteor 2.
-- **2.2.2 release candidates**, for Meteor 2, on the `meteor-2.x` branch.
 
-Meteor does not move an application to a release candidate by itself: name the version, for example `meteor add aldeed:tabular@2.2.2-rc.4`.
+The **2.2.2 release candidates** for Meteor 2 are retired: 2.2.2-rc.4 is the last one. See [below](#222-release-candidates-meteor-2-retired).
 
 ## 3.x (Meteor 3)
 
@@ -114,7 +113,14 @@ Security release, with nothing else in it.
 - Works with DataTables 2.
 - `alternativeCount` can be async.
 
-## 2.2.2 release candidates (Meteor 2)
+## 2.2.2 release candidates (Meteor 2, retired)
+
+This line is retired since 2026-12-27. 2.2.2-rc.4 is its last version: it stays installable, but the line gets no further versions, security fixes included. It never became a stable version because it needs `datatables.net-bs4` in the application, which the 2.1.x versions do not.
+
+- Its features (custom search, `columns` as a function, the fixes listed below) are in 3.x. On Meteor 3, use 3.x.
+- On Meteor 2, the supported versions are 2.1.x. They do not have the features of this line.
+
+Meteor does not move an application to a release candidate by itself: to install the last one, name it with `meteor add aldeed:tabular@2.2.2-rc.4`.
 
 ### 2.2.2-rc.4 - 2026-12-27
 
