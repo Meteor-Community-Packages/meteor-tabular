@@ -41,6 +41,15 @@ Tabular.Table = class {
       this.extraFields = fields;
     }
 
+    // Fields that are not shown in the table but that the client may use
+    // in its selector and its sort
+    if (options.selectorFields !== undefined) {
+      if (!_.isArray(options.selectorFields) || !_.every(options.selectorFields, _.isString)) {
+        throw new Error('Tabular.Table option selectorFields must be an array of field names');
+      }
+      this.selectorFields = options.selectorFields;
+    }
+
     this.selector = options.selector;
 
     this.options = _.omit(
@@ -57,7 +66,8 @@ Tabular.Table = class {
       'alternativeCount',
       'skipCount',
       'name',
-      'selector'
+      'selector',
+      'selectorFields'
     );
 
     Tabular.tablesByName[this.name] = this;

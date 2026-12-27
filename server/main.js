@@ -4,6 +4,7 @@ import { check, Match } from 'meteor/check';
 import { _ } from 'meteor/underscore';
 import Tabular from '../common/Tabular';
 import { cleanFieldName } from '../client/util';
+import { checkClientSelector, checkClientSort } from './clientSelector';
 
 /*
  * These are the two publications used by TabularTable.
@@ -35,6 +36,42 @@ function getTableFields(table) {
   return _.extend(tableFields, table.extraFields);
 }
 
+// The fields a client may name in the selector and the sort it sends to
+// tabular_getInfo: the fields the table publishes, under the names the
+// client of this package uses for them in a search and a sort, and the
+// fields of the table's `selectorFields` option. `null` stands for every
+// field: a table without any field publishes whole documents.
+function getClientFields(table) {
+  const tableFields = getTableFields(table);
+  if (_.isEmpty(tableFields) && table.pub === 'tabular_genericPub') {
+    return null;
+  }
+  const clientFields = _.keys(tableFields);
+  let columns = table.options.columns || [];
+  if (typeof columns === 'function') {
+    columns = columns();
+  }
+  columns.forEach(({ data }) => {
+    if (typeof data === 'string') {
+      // As in a sort, and as in a search (see cleanFieldNameForSearch)
+      clientFields.push(data, data.replace(/\[\w+\]/, ''));
+    }
+  });
+  return clientFields.concat(table.selectorFields || []);
+}
+
+// `allow`, `allowFields`, `selector` and `changeSelector` can be async
+// functions: what they return is waited for. A promise is not an answer.
+function resolved(value) {
+  if (value && typeof value.then === 'function') {
+    if (typeof Promise.await !== 'function') {
+      throw new Error('aldeed:tabular: this version cannot wait for an async function here. Use version 3 of the package on Meteor 3.');
+    }
+    return Promise.await(value);
+  }
+  return value;
+}
+
 Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
   check(tableName, String);
   // Only document ids: anything else in `$in`, such as a regular expression,
@@ -57,13 +94,13 @@ Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
   }
 
   // Check security. We call this in both publications.
-  if (typeof table.allow === 'function' && !table.allow(this.userId, fields)) {
+  if (typeof table.allow === 'function' && !resolved(table.allow(this.userId, fields))) {
     this.ready();
     return;
   }
 
   // Check security for fields. We call this only in this publication
-  if (typeof table.allowFields === 'function' && !table.allowFields(this.userId, fields)) {
+  if (typeof table.allowFields === 'function' && !resolved(table.allowFields(this.userId, fields))) {
     this.ready();
     return;
   }
@@ -73,7 +110,7 @@ Meteor.publish('tabular_genericPub', function (tableName, ids, fields) {
   // from the client.
   let selector = {_id: {$in: ids}};
   if (typeof table.selector === 'function') {
-    const tableSelector = table.selector(this.userId);
+    const tableSelector = resolved(table.selector(this.userId));
     // A selector function that returns no selector publishes nothing
     if (!_.isObject(tableSelector)) {
       this.ready();
@@ -112,16 +149,23 @@ Meteor.publish('tabular_getInfo', function (tableName, selector, sort, skip, lim
   // from this function, with sensitive data, there is
   // a chance someone could do a query and learn something
   // just based on whether a result is found or not.
-  if (typeof table.allow === 'function' && !table.allow(this.userId)) {
+  if (typeof table.allow === 'function' && !resolved(table.allow(this.userId))) {
     this.ready();
     return;
   }
+
+  // The selector and the sort come from the client. They may only name
+  // fields this table lets the client see or filter on: a query on any
+  // other field would tell the client something about that field.
+  const clientFields = getClientFields(table);
+  checkClientSelector(table, selector, clientFields);
+  checkClientSort(table, sort, clientFields);
 
   selector = selector || {};
 
   // Allow the user to modify the selector before we use it
   if (typeof table.changeSelector === 'function') {
-    selector = table.changeSelector(selector, this.userId);
+    selector = resolved(table.changeSelector(selector, this.userId));
   }
 
   // Apply the server side selector specified in the tabular
@@ -129,7 +173,7 @@ Meteor.publish('tabular_getInfo', function (tableName, selector, sort, skip, lim
   // them using $and, allowing both selectors to have
   // the same keys.
   if (typeof table.selector === 'function') {
-    const tableSelector = table.selector(this.userId);
+    const tableSelector = resolved(table.selector(this.userId));
     if (_.isEmpty(selector)) {
       selector = tableSelector;
     } else {

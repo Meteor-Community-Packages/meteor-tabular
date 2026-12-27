@@ -285,6 +285,16 @@ Template.tabular.onRendered(function () {
       template.tabular.isLoading.set(false);
     }
 
+    // The server refused the subscription, for instance because the
+    // selector uses a field the table does not allow. Say so: the
+    // table would otherwise just stay empty.
+    function onStop(error) {
+      if (error) {
+        console.error(`aldeed:tabular: ${error.reason || error.message || error}`);
+        template.tabular.isLoading.set(false);
+      }
+    }
+
     var connection = template.tabular.connection;
     var context = connection || Meteor;
     context.subscribe(
@@ -294,7 +304,7 @@ Template.tabular.onRendered(function () {
       template.tabular.sort.get(),
       template.tabular.skip.get(),
       template.tabular.limit.get(),
-      onReady,
+      { onReady, onStop }
     );
   });
 
