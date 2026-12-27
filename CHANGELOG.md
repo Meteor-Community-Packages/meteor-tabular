@@ -8,9 +8,29 @@ There are three release lines:
 - **2.2.2 release candidates**, for Meteor 2, on the `meteor-2.x` branch.
 - **2.1.x**, the stable versions.
 
-Meteor does not move an application to a newer release candidate by itself: name the version, for example `meteor add aldeed:tabular@3.0.0-rc.7`.
+Meteor does not move an application to a newer release candidate by itself: name the version, for example `meteor add aldeed:tabular@3.0.0-rc.8`.
 
 ## 3.0.0 release candidates (Meteor 3)
+
+### 3.0.0-rc.8 - 2026-12-27
+
+Security hardening. Two of its changes can need a change in an application: see "Changed".
+
+#### Security
+
+- `tabular_getInfo` checks the selector and the sort a client sends. They can only name fields of the table (the `data` fields of its columns, its `extraFields`, the `_id`) and the fields of the new `selectorFields` option, and the selector can only use operators that compare a field with a value, and `$and`, `$or`, `$nor`. A client could send any selector before. ([#187](https://github.com/Meteor-Community-Packages/meteor-tabular/issues/187))
+- The data of a column is displayed as text. HTML in a document used to be inserted in the page as it was, unless the column had a `render` function or a `tmpl` template. ([#331](https://github.com/Meteor-Community-Packages/meteor-tabular/issues/331); [@guncebektas](https://github.com/guncebektas) proposed a fix in [#450](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/450))
+- A [security policy](SECURITY.md) says how to report a vulnerability, and the README has a longer [Security](README.md#security) section.
+
+#### Added
+
+- `selectorFields` table option: fields that are not shown in the table but that a client may filter and sort on.
+- The browser console says why the server refused a table's subscription.
+
+#### Changed
+
+- Behaviour change: a table whose template `selector` uses a field that is not a field of the table shows no rows until that field is listed in `selectorFields` (or in `extraFields`, if the client should also receive it). The browser console and the server log name the field. The search and the sorting of the package only use fields of the table and are unchanged.
+- Behaviour change: a column without `render` and without `tmpl` that showed HTML stored in the documents now shows the markup as text. For HTML you trust, add `render: (value) => value` to the column.
 
 ### 3.0.0-rc.7 - 2026-12-27
 
@@ -77,6 +97,23 @@ Security release, with nothing else in it.
 
 ## 2.2.2 release candidates (Meteor 2)
 
+### 2.2.2-rc.4 - 2026-12-27
+
+Security hardening. Two of its changes can need a change in an application: see "Changed".
+
+#### Security
+
+- The same two fixes as in 3.0.0-rc.8: `tabular_getInfo` checks the selector and the sort a client sends ([#187](https://github.com/Meteor-Community-Packages/meteor-tabular/issues/187)), and the data of a column is displayed as text ([#331](https://github.com/Meteor-Community-Packages/meteor-tabular/issues/331)).
+- `allow`, `allowFields`, the `selector` option and `changeSelector` can be async functions: both publications wait for their result. A check that returned a promise used to count as passed, and an async `selector` was not applied.
+
+#### Added
+
+- `selectorFields` table option, and the reason of a refused subscription in the browser console, as in 3.0.0-rc.8.
+
+#### Changed
+
+- The same two behaviour changes as in 3.0.0-rc.8: a template `selector` on a field that is not a field of the table needs that field in `selectorFields`, and a column without `render` and without `tmpl` shows HTML from the documents as text.
+
 ### 2.2.2-rc.3 - 2026-12-27
 
 Security release, with nothing else in it.
@@ -106,6 +143,23 @@ Security release, with nothing else in it.
 - Fixed several tables on the same page, and removed the TAPi18n dependency. ([#442](https://github.com/Meteor-Community-Packages/meteor-tabular/pull/442), Thomas Doki-Thonon)
 
 ## 2.1.x
+
+### 2.1.4 - 2026-12-27
+
+Security hardening. Two of its changes can need a change in an application: see "Changed".
+
+#### Security
+
+- The same two fixes as in 3.0.0-rc.8: `tabular_getInfo` checks the selector and the sort a client sends ([#187](https://github.com/Meteor-Community-Packages/meteor-tabular/issues/187)), and the data of a column is displayed as text ([#331](https://github.com/Meteor-Community-Packages/meteor-tabular/issues/331)).
+- `allow`, `allowFields`, the `selector` option and `changeSelector` can be async functions: both publications wait for their result. A check that returned a promise used to count as passed, and an async `selector` was not applied.
+
+#### Added
+
+- `selectorFields` table option, and the reason of a refused subscription in the browser console, as in 3.0.0-rc.8.
+
+#### Changed
+
+- The same two behaviour changes as in 3.0.0-rc.8: a template `selector` on a field that is not a field of the table needs that field in `selectorFields`, and a column without `render` and without `tmpl` shows HTML from the documents as text.
 
 ### 2.1.3 - 2026-12-27
 
